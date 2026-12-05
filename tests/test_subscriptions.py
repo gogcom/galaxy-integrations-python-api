@@ -362,3 +362,61 @@ async def test_import_already_in_progress_error(plugin, read, write):
         }
     } in responses
 
+
+@pytest.mark.asyncio
+async def test_get_subscription_games_direct_async_generator(plugin, read, write):
+    plugin.prepare_subscription_games_context.return_value = 5
+    request = {
+        "jsonrpc": "2.0",
+        "id": "3",
+        "method": "start_subscription_games_import",
+        "params": {
+            "subscription_names": ["sub_a"]
+        }
+    }
+    read.side_effect = [create_message(request), b""]
+
+    async def direct_async_gen(subscription_name, context):
+        yield [SubscriptionGame(game_title="game A", game_id="game_A")]
+
+    # Override the AsyncMock with a plain async generator function (as real Plugin subclasses define it)
+    plugin._subscription_games_importer._get = direct_async_gen
+
+    await plugin.run()
+    await plugin.wait_closed()
+    plugin.subscription_games_import_complete.assert_called_with()
+
+    assert get_messages(write) == [
+        {
+            "jsonrpc": "2.0",
+            "id": "3",
+            "result": None
+        },
+        {
+            "jsonrpc": "2.0",
+            "method": "subscription_games_import_success",
+            "params": {
+                "subscription_name": "sub_a",
+                "subscription_games": [
+                    {
+                        "game_title": "game A",
+                        "game_id": "game_A"
+                    }
+                ]
+            }
+        },
+        {
+            "jsonrpc": "2.0",
+            "method": "subscription_games_partial_import_finished",
+            "params": {
+                "subscription_name": "sub_a"
+            }
+        },
+        {
+            "jsonrpc": "2.0",
+            "method": "subscription_games_import_finished",
+            "params": None
+        }
+    ]
+
+

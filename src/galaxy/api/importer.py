@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import logging
 from galaxy.api.jsonrpc import ApplicationError
 from galaxy.api.errors import ImportInProgress, UnknownError
@@ -76,7 +77,10 @@ class CollectionImporter(Importer):
 
     async def _import_element(self, id_, context_):
         try:
-            async for element in await self._get(id_, context_):
+            result = self._get(id_, context_)
+            if inspect.isawaitable(result):
+                result = await result
+            async for element in result:
                 self._notification_success(id_, element)
         except ApplicationError as error:
             self._notification_failure(id_, error)
