@@ -101,7 +101,7 @@ async def test_tick_after_handshake(plugin, read):
 
 
 @pytest.mark.asyncio
-async def test_notification_invalid_params_does_not_crash(plugin, read, write, reader, writer):
+async def test_notification_invalid_params_does_not_crash(write, reader, writer):
     called = False
 
     def callback(game_id):
@@ -117,7 +117,7 @@ async def test_notification_invalid_params_does_not_crash(plugin, read, write, r
 
 
 @pytest.mark.asyncio
-async def test_request_invalid_params_returns_error(plugin, read, write, reader, writer):
+async def test_request_invalid_params_returns_error(write, reader, writer):
     async def callback(game_ids):
         return game_ids
 

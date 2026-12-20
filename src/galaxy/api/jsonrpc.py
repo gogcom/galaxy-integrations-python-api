@@ -113,7 +113,14 @@ def build_error(error):
         if internal_type:
             for error_type in _iter_error_types(JsonRpcError):
                 if error_type.__name__ == internal_type:
-                    return error_type(message, data)
+                    # classes with another __init__ signature or code mismatch fall back to generic error
+                    try:
+                        error = error_type(message, data)
+                    except Exception:
+                        break
+                    if error.code == code:
+                        return error
+                    break
 
     return JsonRpcError(code, message, data)
 
@@ -254,6 +261,9 @@ class Connection():
             return
 
         future, sensitive_params = request_future
+        if future.done():
+            logger.warning("Ignoring response for finished request: %s", response.id)
+            return
 
         if response.error:
             error = build_error(response.error)
